@@ -2,6 +2,8 @@
 
 > You have an AI chatbot. You changed the prompt. Did quality drop? This guide walks you through answering that question with statistical rigor — from zero to a verdict in ~30 minutes.
 
+> **Want to skip the explanation?** Jump straight to [`examples/example_chatbot_eval.py`](examples/example_chatbot_eval.py) — a complete, runnable script with 30 questions and 20 gold labels included.
+
 ---
 
 ## What you need (the checklist)
