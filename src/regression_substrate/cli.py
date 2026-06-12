@@ -73,11 +73,26 @@ def run(data, gold, version_a, version_b, out_dir, alpha, min_n, score_fn=defaul
                alpha=alpha, min_n=min_n)
     comp = variance_components(sa, sb)
 
+    # Per-question drill-down: biggest score drops from A to B, always included.
+    per_q = defaultdict(lambda: defaultdict(list))
+    for r in records:
+        per_q[r["input"]][r["version"]].append(r["score"])
+    drops = []
+    for q, vers in per_q.items():
+        if version_a in vers and version_b in vers:
+            a_m = float(np.mean(vers[version_a]))
+            b_m = float(np.mean(vers[version_b]))
+            drops.append({"input": q, version_a: round(a_m, 3),
+                          version_b: round(b_m, 3), "delta": round(b_m - a_m, 3)})
+    flagged = sorted([d for d in drops if d["delta"] < 0],
+                     key=lambda d: d["delta"])[:10]
+
     report = {
         "verdict": dec.verdict,
         "delta_ci": [round(x, 4) for x in dec.delta_ci],
         "weighted_delta": round(comp.delta_hat, 4),
         "flagged_clusters": dec.flagged_clusters,
+        "flagged_questions": flagged,
         "judge": cal,
         "n_inputs": meta["n_inputs"],
         "note": dec.note,

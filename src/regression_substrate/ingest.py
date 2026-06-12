@@ -144,21 +144,51 @@ class Judge:
         self.kappa: float | None = None
         self.error_sd: float | None = None
 
-    def score(self, input_text: str, response: str) -> float:
+    def score(self, input_text: str, response: str, reference: str | None = None) -> float:
+        """Score a response. If the score_fn accepts a `reference` argument and one
+        is provided (ground truth / gold answer), it is passed through."""
+        if reference is not None:
+            try:
+                return float(self.score_fn(input_text, response, reference))
+            except TypeError:
+                pass                                   # score_fn is (input, response) only
         return float(self.score_fn(input_text, response))
 
-    def calibrate(self, gold: list[dict], threshold: float | None = None) -> dict:
-        """gold: records with `input`, `response`, and human `human` score in [0,1].
-        error_sd = SD of judge-minus-human residuals; kappa = agreement on a
-        pass/fail dichotomy at `threshold` (default: the gold median)."""
-        j = np.array([self.score(g["input"], g["response"]) for g in gold])
+    def calibrate(self, gold: list[dict], threshold: float | None = None,
+                  warn: bool = True) -> dict:
+        """gold: records with `input`, `response`, a human `human` score in [0,1],
+        and optionally `reference`. error_sd = SD of judge-minus-human residuals;
+        kappa = agreement on a pass/fail dichotomy at `threshold` (default: the
+        gold median).
+
+        THE GOLD SET MUST BE INDEPENDENT HUMAN JUDGMENT. If the `human` labels
+        were produced by the same rule as the judge, kappa and error_sd are
+        circular and meaningless -- the guard below tries to catch that."""
+        j = np.array([self.score(g["input"], g["response"], g.get("reference"))
+                      for g in gold])
         h = np.array([float(g["human"]) for g in gold])
         self.error_sd = float(np.std(j - h, ddof=1))
         thr = float(np.median(h)) if threshold is None else threshold
         self.kappa = cohen_kappa(j >= thr, h >= thr)
-        return {"kappa": round(self.kappa, 3),
-                "error_sd": round(self.error_sd, 3),
-                "n_gold": len(gold), "threshold": round(thr, 3)}
+
+        result = {"kappa": round(self.kappa, 3),
+                  "error_sd": round(self.error_sd, 3),
+                  "n_gold": len(gold), "threshold": round(thr, 3)}
+
+        # Independence guard: perfect agreement on a small gold set is far more
+        # often circularity (gold derived from the judge's own logic) than a
+        # genuinely perfect judge. Catch the mistake at the moment it's made.
+        if warn and len(gold) < 50 and (self.error_sd == 0.0 or self.kappa >= 1.0):
+            import warnings
+            msg = (f"suspiciously perfect calibration (kappa={self.kappa:.2f}, "
+                   f"error_sd={self.error_sd:.3f} on only n_gold={len(gold)}): "
+                   "is your gold set independent of your judge? If the human labels "
+                   "were produced by the same rule the judge applies, this "
+                   "calibration is circular and the gate's judge-noise handling is "
+                   "disabled in practice. Label the gold set by hand, independently.")
+            warnings.warn(msg, UserWarning, stacklevel=2)
+            result["warning"] = "suspicious_calibration"
+        return result
 
 
 # --------------------------------------------------------------------------- #

@@ -326,9 +326,10 @@ def gate(
                                 note=f"small-N catastrophic regression caught by exact "
                                      f"permutation test: N={n_inputs}, p={p_reg:.3f} < alpha={alpha}.")
         return GateDecision("HOLD", (lo, hi), comp,
-                            note=f"insufficient power: N={n_inputs} < min_n={min_n}; "
-                                 f"permutation p={p_reg:.3f} is not a clear regression and a "
-                                 f"small sample cannot certify a ship -- collect more paired inputs.")
+                            note=f"insufficient power: N={n_inputs}; need {min_n - n_inputs} more "
+                                 f"paired inputs to reach the power floor (min_n={min_n}). "
+                                 f"Permutation p={p_reg:.3f} is not a clear regression, and a "
+                                 f"small sample cannot certify a ship.")
 
     comp = variance_components(scores_a, scores_b)
     lo, hi, _ = bootstrap_delta_ci(scores_a, scores_b, judge_error_sd, alpha, rng=rng)
