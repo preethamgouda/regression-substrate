@@ -62,8 +62,11 @@ def test_ingest_round_trip(tmp_path):
 
 
 def test_judge_calibration_reports_kappa_and_error_sd():
+    import warnings
     judge = Judge(lambda i, r: min(len(r.split()) / 10, 1.0))
     gold = [{"input": "q", "response": "a complete and helpful answer here please", "human": 0.9},
             {"input": "q", "response": "no", "human": 0.1}]
-    cal = judge.calibrate(gold)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)  # guard fires on n=2; tested in test_v030
+        cal = judge.calibrate(gold)
     assert "kappa" in cal and "error_sd" in cal

@@ -27,10 +27,13 @@ def test_llm_judge_raises_on_unparseable():
 
 
 def test_llm_judge_plugs_into_calibration():
+    import warnings
     j = LLMJudge(lambda p: "0.9" if "good" in p else "0.1")
     gold = [{"input": "q", "response": "good answer", "human": 0.9},
             {"input": "q", "response": "bad", "human": 0.1}]
-    cal = Judge(j).calibrate(gold)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)  # guard fires on n=2; tested in test_v030
+        cal = Judge(j).calibrate(gold)
     assert 0.0 <= cal["error_sd"] <= 1.0
 
 
