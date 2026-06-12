@@ -4,6 +4,8 @@ A statistically rigorous CI gate for AI systems. It treats model outputs as
 distributions, penalizes unreliable judges, and returns a `SHIP` / `HOLD` /
 `REGRESSION` verdict you can block a pull request on.
 
+> **New here?** Read the [Adoption Guide](ADOPTION_GUIDE.md) — a complete end-to-end walkthrough using a customer support chatbot as an example.
+
 ## Install
 
 ```bash
